@@ -100,10 +100,11 @@ def _image(field):
 def _employee_images(employee):
     return [record["image"] for record in _employee_photo_records(employee)]
 
-def _employee_profile_photo_record(employee):
+def _employee_profile_photo_record(employee, occasion="birthday"):
     if employee is None:
         return {"image": "", "photo_kind": "", "photo_id": "", "photo_position_x": 50, "photo_position_y": 50, "photo_zoom": 160}
-    return {"image": _image(employee.photo), "photo_kind": "employee", "photo_id": employee.pk, "photo_position_x": employee.photo_position_x, "photo_position_y": employee.photo_position_y, "photo_zoom": employee.photo_zoom}
+    prefix = {"birthday": "photo", "anniversary": "anniversary_photo", "recognition": "recognition_photo"}.get(occasion, "photo")
+    return {"image": _image(employee.photo), "photo_kind": "employee", "photo_id": employee.pk, "photo_position_x": getattr(employee, f"{prefix}_position_x"), "photo_position_y": getattr(employee, f"{prefix}_position_y"), "photo_zoom": getattr(employee, f"{prefix}_zoom")}
 
 def _employee_photo_records(employee):
     if employee is None: return [_employee_profile_photo_record(None)]
@@ -184,7 +185,7 @@ def build_display_items(config=None, device=None, category_filter=None, preview=
             day = person.date_of_joining.day
             leap_shift = day == 29 and person.date_of_joining.month == 2 and today.year % 4 != 0 and (today.month, today.day) == ((2, 28) if config.leap_day_policy == "feb28" else (3, 1))
             if day == today.day or leap_shift:
-                photo = _employee_profile_photo_record(person)
+                photo = _employee_profile_photo_record(person, "anniversary")
                 buckets["anniversary"].append(_base_item("anniversary", f"{years} Year{'s' if years != 1 else ''} of Service", f"Congratulations to {person.name} on this wonderful milestone!", photo["image"], schedules["anniversary"].duration, 90, name=person.name, designation=person.designation, section=person.section, person=True, years=years, celebration_variant=((person.pk - 1) % 4) + 1, photo_kind=photo["photo_kind"], photo_id=photo["photo_id"], photo_position_x=photo["photo_position_x"], photo_position_y=photo["photo_position_y"], photo_zoom=photo["photo_zoom"]))
 
     now = timezone.now()
@@ -193,7 +194,7 @@ def build_display_items(config=None, device=None, category_filter=None, preview=
         for item in _is_configured_for(qs, "configurations", config):
             employee = item.employee
             work_image = _image(item.photo)
-            photo = _employee_profile_photo_record(employee)
+            photo = _employee_profile_photo_record(employee, "recognition")
             buckets["recognition"].append(_base_item("recognition", item.title, item.message, photo["image"] or work_image, schedules["recognition"].duration, item.priority, name=employee.name if employee else "", designation=employee.designation if employee else "", section=employee.section if employee else "", person=employee is not None, employee_image=photo["image"], work_image=work_image, photo_kind=photo["photo_kind"], photo_id=photo["photo_id"], photo_position_x=photo["photo_position_x"], photo_position_y=photo["photo_position_y"], photo_zoom=photo["photo_zoom"], recognition_id=item.pk, work_photo_position_x=item.photo_position_x, work_photo_position_y=item.photo_position_y, work_photo_zoom=item.photo_zoom))
 
     if "announcement" in buckets:

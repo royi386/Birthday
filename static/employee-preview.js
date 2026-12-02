@@ -88,7 +88,7 @@
     var values = coords(slide, kind);
     var id = work ? slide.dataset.recognitionId : slide.dataset.photoId;
     if (!id || !kind) return;
-    pending[kind + ":" + id] = { kind: kind, id: id, x: values.x, y: values.y, zoom: values.zoom };
+    pending[kind + ":" + id + ":" + slide.dataset.category] = { kind: kind, id: id, occasion: slide.dataset.category, x: values.x, y: values.y, zoom: values.zoom };
     status.textContent = "Unsaved photo adjustments";
   }
 
