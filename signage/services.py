@@ -226,6 +226,7 @@ def build_display_items(config=None, device=None, category_filter=None, preview=
                 schedules["fleet"].priority,
                 subcategory="Fleet information",
                 locomotives=[{"name": loco.name, "population": loco.population, "image": _image(loco.photo)} for loco in locomotives],
+                total_population=sum(loco.population for loco in locomotives),
             ))
 
     order = sorted(buckets, key=lambda name: (-schedules[name].priority, name))
