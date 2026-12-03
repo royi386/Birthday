@@ -61,6 +61,18 @@ class EmployeeAdminFlowTests(TestCase):
         self.user = User.objects.create_user(username="operator", password="strong-test-password")
         self.client.force_login(self.user)
 
+    def test_employee_list_has_direct_pagination_links_above_and_below_table(self):
+        self.allow("view_employee")
+        for index in range(51):
+            Employee.objects.create(employee_id=f"PAGE{index:03d}", name=f"Person {index:03d}", section="Operations", date_of_birth=date(1990, 1, 1))
+
+        response = self.client.get(reverse("employee_list"), {"page": 2, "q": "Person", "section": "Operations"})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["page"].number, 2)
+        self.assertContains(response, 'aria-label="Employee pages"', count=2)
+        self.assertContains(response, 'href="?page=3&amp;q=Person&amp;section=Operations" aria-label="Page 3"', count=2)
+
     def test_employee_edit_requires_explicit_permission(self):
         response = self.client.get(reverse("employee_add"))
         self.assertEqual(response.status_code, 403)
